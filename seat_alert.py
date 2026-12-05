@@ -319,8 +319,17 @@ def _fetch_offers_once(cfg: dict, mode: dict) -> dict:
         ctx.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>undefined});")
         page = ctx.new_page()
         try:
+            import random
             page.goto(KE_HOME, wait_until="domcontentloaded", timeout=60_000)
-            page.wait_for_timeout(6_000)
+            # 사람처럼 잠시 둘러보기 (자동 접속 감지 완화)
+            page.wait_for_timeout(4_000)
+            for _ in range(6):
+                page.mouse.move(random.randint(100, 1300), random.randint(100, 800), steps=random.randint(8, 20))
+                page.wait_for_timeout(random.randint(300, 900))
+            page.mouse.wheel(0, random.randint(300, 700))
+            page.wait_for_timeout(1_500)
+            page.mouse.wheel(0, -800)
+            page.wait_for_timeout(1_500)
             page.evaluate("""c => { const s = JSON.stringify(c);
                 sessionStorage.setItem('keAirSearchCriteria', s);
                 sessionStorage.setItem('PrAirSearchCriteriaPrefill', s); }""", criteria)
@@ -335,7 +344,25 @@ def _fetch_offers_once(cfg: dict, mode: dict) -> dict:
                         got.append({"status": r.status, "json": None, "err": str(e)[:200]})
 
             page.on("response", on_resp)
-            page.goto(KE_RESULT, wait_until="domcontentloaded", timeout=60_000)
+            # 홈 화면 검색창에 조건이 채워지면 '항공편 검색' 버튼을 실제로 눌러 검색 (사람과 같은 경로)
+            clicked = False
+            try:
+                page.reload(wait_until="domcontentloaded", timeout=60_000)
+                page.wait_for_timeout(5_000)
+                btn = page.locator("kds-button[data-click-name='Book Flights_Search']").first
+                txt = page.locator("#panel_0").inner_text(timeout=5_000)
+                dep_md = f"{int(cfg['depart_date'][5:7])}월 {int(cfg['depart_date'][8:10])}일"
+                if dep_md in txt and cfg["destination"] in page.content():
+                    box = btn.bounding_box(timeout=5_000)
+                    if box:
+                        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, steps=15)
+                        page.wait_for_timeout(400)
+                    btn.click(timeout=5_000)
+                    clicked = True
+            except Exception as e:
+                print("[검색 버튼] 사용 못 함:", str(e).splitlines()[0][:120])
+            if not clicked:
+                page.goto(KE_RESULT, wait_until="domcontentloaded", timeout=60_000)
             for _ in range(90):              # 최대 90초 동안 결과 응답 대기
                 if got:
                     break
@@ -364,7 +391,12 @@ def _fetch_offers_once(cfg: dict, mode: dict) -> dict:
                 })
             if all(g["status"] != 200 for g in got):
                 raise RuntimeError(f"항공편 조회 응답 오류 (HTTP {got[0]['status']})")
-            return {"data": {"airOffers": merged}, "_debug": debug,
+            # 가짜 응답 감지: 요청한 날짜의 항공편이 하나도 없으면 자동 접속으로 감지된 것
+            all_segs = {s for d in debug for s in d["segs"]}
+            if all_segs and not any(f"-{cfg['depart_date']}-" in s for s in all_segs):
+                raise RuntimeError("대한항공이 자동 접속을 감지해 가짜 결과를 보냈습니다 "
+                                   f"(요청 {cfg['depart_date']}, 응답 {sorted(all_segs)[0][-15:-5]})")
+            return {"data": {"airOffers": merged}, "_debug": debug, "_clicked": clicked,
                     "_page": re.sub(r"\s+", " ", page_text)[:3000]}
         except Exception:
             try:
@@ -528,6 +560,7 @@ def run_check(state: dict, cfg: dict, tg: Telegram) -> None:
         res = parse_offers(data, cfg)
         res["checked_at"] = iso(t)
         res["launch_mode"] = data.get("_launch_mode")
+        res["search_clicked"] = data.get("_clicked")
         state["debug"] = {"responses": data.get("_debug"), "page": data.get("_page"), "at": iso(t)}
         met = is_target_met(res, cfg)
         res["target_met"] = met
