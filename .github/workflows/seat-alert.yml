@@ -1,0 +1,81 @@
+name: seat-alert
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "간격과 관계없이 지금 바로 조회"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seat-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      STATE_FILE: /tmp/state/status.json
+      DEBUG_SHOT: /tmp/seat_alert_debug.png
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 이전 상태 불러오기
+        run: |
+          mkdir -p /tmp/state
+          if git ls-remote --exit-code --heads origin state >/dev/null 2>&1; then
+            git fetch -q origin state
+            git show FETCH_HEAD:status.json > /tmp/state/status.json || echo '{}' > /tmp/state/status.json
+          else
+            echo '{}' > /tmp/state/status.json
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: 명령 처리 / 조회 차례 확인
+        id: gate
+        run: python seat_alert.py --gate
+      - name: 브라우저 캐시
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+      - name: 브라우저 준비
+        if: steps.gate.outputs.run == 'true'
+        run: python -m playwright install --with-deps chromium
+      - name: 좌석 조회
+        if: steps.gate.outputs.run == 'true'
+        run: python seat_alert.py
+      - name: 실패 화면 보관
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-screenshot
+          path: /tmp/seat_alert_debug.png
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: 상태 저장
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/state
+          git init -q
+          git checkout -q -b state
+          git config user.name "seat-alert-bot"
+          git config user.email "seat-alert-bot@users.noreply.github.com"
+          git add status.json
+          git commit -q -m "status $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" state
