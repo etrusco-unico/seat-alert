@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="좌석 알리미">
+<meta name="theme-color" content="#ffffff">
+<title>좌석 알리미</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --navy:#0d1f5c; --ink:#1d2433; --sub:#6b7385; --line:#e3e6ec; --bg:#f5f6f8;
+    --sky:#5ab9ea; --sky-soft:#e3f2fb; --ok:#1f8a4c; --ok-soft:#e5f5ec; --no:#c0392b; --no-soft:#fbe9e7;
+    --warn:#b9770e; --warn-soft:#fdf3e1; --r:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+  body{padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}
+  header{background:#fff;padding:28px 22px 0}
+  h1{margin:0 0 18px;font-size:30px;font-weight:700;color:var(--navy);letter-spacing:-.5px}
+  .tabs{display:flex;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;background:none;border:0;padding:14px 0 12px;font:inherit;font-size:17px;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1px}
+  .tabs button.on{color:var(--navy);font-weight:700;border-color:var(--navy)}
+  main{padding:18px 18px 0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+  .muted{color:var(--sub);font-size:14px}
+  .row{display:flex;align-items:center;gap:10px}
+  .chips{display:flex;gap:10px;margin-bottom:16px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:16px;color:var(--navy)}
+  .chip.on{background:var(--sky-soft);border-color:var(--sky-soft);font-weight:700}
+  .route{display:flex;align-items:center;justify-content:space-between;padding:6px 0 18px;border-bottom:1px solid var(--line)}
+  .ap{flex:1;text-align:center}
+  .ap select{appearance:none;-webkit-appearance:none;border:0;background:none;font:inherit;font-size:40px;font-weight:500;color:var(--navy);text-align:center;text-align-last:center;width:100%;letter-spacing:1px}
+  .ap .nm{font-size:15px;color:var(--ink);margin-top:2px}
+  .swap{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:20px;color:var(--navy)}
+  .field{padding:16px 0;border-bottom:1px solid var(--line)}
+  .field:last-child{border-bottom:0;padding-bottom:4px}
+  .field label{display:block;font-size:15px;color:var(--navy);margin-bottom:8px}
+  .field input,.field select{width:100%;border:0;background:none;font:inherit;font-size:19px;color:var(--ink);padding:2px 0;outline:none}
+  .two{display:flex;gap:14px}.two>div{flex:1;min-width:0}
+  .field input[type=date]{min-width:0;max-width:100%}
+  .stepper{display:flex;align-items:center;gap:18px}
+  .stepper button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:20px;color:var(--navy)}
+  .stepper span{font-size:21px;min-width:22px;text-align:center}
+  .toggle{position:relative;width:52px;height:30px;flex:none}
+  .toggle input{opacity:0;width:0;height:0}
+  .toggle i{position:absolute;inset:0;background:#cfd4dc;border-radius:30px;transition:.2s}
+  .toggle i:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle input:checked+i{background:var(--sky)}
+  .toggle input:checked+i:before{transform:translateX(22px)}
+  .cta{display:block;width:100%;border:0;border-radius:999px;background:var(--sky);color:var(--navy);font:inherit;font-size:19px;font-weight:600;padding:18px;margin-top:6px}
+  .cta.ghost{background:#fff;border:1.5px solid var(--sky);margin-top:12px}
+  .cta:disabled{opacity:.5}
+  .big{font-size:22px;font-weight:700;margin:2px 0 4px}
+  .badge{display:inline-block;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
+  .b-ok{background:var(--ok-soft);color:var(--ok)}.b-no{background:var(--no-soft);color:var(--no)}.b-warn{background:var(--warn-soft);color:var(--warn)}.b-idle{background:#eef0f4;color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+  td,th{padding:10px 4px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--sub);font-weight:500;font-size:13px}
+  td.r,th.r{text-align:right}
+  .seg{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .seg:last-of-type{border-bottom:0}
+  .seg b{font-size:18px}
+  .hist{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:10px}
+  .hist i{flex:1;border-radius:3px;background:#e1e4ea;height:40%}
+  .hist i.ok{background:var(--ok);height:100%}.hist i.err{background:var(--warn);height:70%}
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:88%;text-align:center}
+  .toast.show{opacity:1}
+  .hidden{display:none}
+  details summary{font-size:15px;color:var(--navy);padding:4px 0;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  .note{font-size:13px;color:var(--sub);line-height:1.55;margin-top:10px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:0;font:inherit;font-size:13px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:4px}
+  nav button .ic{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  nav button.on{color:var(--navy);font-weight:700}
+  nav button.on .ic{background:var(--sky-soft)}
+</style>
+</head>
+<body>
+<header>
+  <h1>좌석 알리미</h1>
+  <div class="tabs"><button class="on" data-tab="status">현황</button><button data-tab="settings">조회 설정</button></div>
+</header>
+
+<main>
+  <!-- 현황 -->
+  <section id="tab-status">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <span id="st-badge" class="badge b-idle">불러오는 중</span>
+        <span class="muted" id="st-time"></span>
+      </div>
+      <div class="big" id="st-title" style="margin-top:14px">—</div>
+      <div class="muted" id="st-watch"></div>
+      <div id="st-segs" style="margin-top:8px"></div>
+      <div id="st-total" class="muted" style="margin-top:6px"></div>
+      <div class="hist" id="st-hist"></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">최근 조회 기록 (초록 = 알림 조건 충족, 주황 = 조회 실패)</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><b>최근 조회</b><span class="muted" id="st-interval"></span></div>
+      <table><thead><tr><th>시각</th><th>가는 편</th><th>오는 편</th><th class="r">합계</th></tr></thead><tbody id="st-table"></tbody></table>
+    </div>
+    <button class="cta" id="btn-now">지금 바로 조회</button>
+    <button class="cta ghost" id="btn-refresh">새로고침</button>
+    <p class="note">조회는 GitHub 서버에서 자동으로 실행됩니다. 설정한 간격보다 몇 분씩 늦어질 수 있습니다.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-settings" class="hidden">
+    <div class="chips"><button class="chip on" data-trip="RT">왕복</button><button class="chip" data-trip="OW">편도</button></div>
+    <div class="card">
+      <div class="route">
+        <div class="ap"><select id="origin"></select><div class="nm" id="origin-nm"></div></div>
+        <button class="swap" id="swap" aria-label="출발지와 도착지 바꾸기">⇄</button>
+        <div class="ap"><select id="destination"></select><div class="nm" id="destination-nm"></div></div>
+      </div>
+      <div class="field two">
+        <div><label for="depart_date">가는 날</label><input type="date" id="depart_date"></div>
+        <div id="ret-date-wrap"><label for="return_date">오는 날</label><input type="date" id="return_date"></div>
+      </div>
+      <div class="field">
+        <label>탑승객 (성인)</label>
+        <div class="stepper"><button id="ad-minus">−</button><span id="adults">2</span><button id="ad-plus">+</button></div>
+      </div>
+      <div class="field two">
+        <div><label for="out_flight">가는 편 편명</label><input id="out_flight" placeholder="예: KE701" autocapitalize="characters"></div>
+        <div id="ret-flight-wrap"><label for="ret_flight">오는 편 편명</label><input id="ret_flight" placeholder="예: KE712" autocapitalize="characters"></div>
+      </div>
+      <div class="field">
+        <label for="airline">항공사</label>
+        <select id="airline" disabled><option value="KE">대한항공</option></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label for="alert_when">알림 조건</label>
+        <select id="alert_when">
+          <option value="all">입력한 편이 모두 예약 가능할 때</option>
+          <option value="any">입력한 편 중 하나라도 예약 가능할 때</option>
+        </select>
+      </div>
+      <div class="field two">
+        <div><label for="interval_min">조회 간격</label>
+          <select id="interval_min"><option value="5">5분</option><option value="10">10분</option><option value="15">15분</option><option value="30">30분</option><option value="60">1시간</option></select></div>
+        <div><label for="repeat_alert_min">좌석 유지 시 재알림</label>
+          <select id="repeat_alert_min"><option value="0">안 함</option><option value="30">30분마다</option><option value="60">1시간마다</option></select></div>
+      </div>
+      <div class="field two">
+        <div><label for="daily_report_hour">하루 요약 알림</label>
+          <select id="daily_report_hour"><option value="">안 함</option><option value="8">오전 8시</option><option value="9">오전 9시</option><option value="12">낮 12시</option><option value="21">오후 9시</option></select></div>
+        <div><label>감시 켜기</label><label class="toggle" style="margin:0"><input type="checkbox" id="enabled" checked><i></i></label></div>
+      </div>
+    </div>
+
+    <button class="cta" id="btn-save">설정 저장</button>
+
+    <div class="card" style="margin-top:16px">
+      <details id="conn">
+        <summary>🔑 연결 설정 (처음 한 번)</summary>
+        <div class="field"><label for="repo">저장소 (아이디/이름)</label><input id="repo" placeholder="예: etrusco99/seat-alert" autocapitalize="off"></div>
+        <div class="field"><label for="token">GitHub 토큰</label><input id="token" type="password" placeholder="github_pat_로 시작하는 값" autocapitalize="off"></div>
+        <p class="note">설정 저장과 '지금 바로 조회'에만 필요합니다. 토큰은 이 휴대폰 브라우저에만 저장되며 어디에도 전송되지 않습니다(GitHub 제외).</p>
+        <button class="cta ghost" id="btn-conn">연결 저장</button>
+      </details>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="status"><span class="ic">📡</span>현황</button>
+  <button data-tab="settings"><span class="ic">✈️</span>조회 설정</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const AIRPORTS = {ICN:"서울/인천",GMP:"서울/김포",PUS:"부산",CJU:"제주",TAE:"대구",CJJ:"청주",NRT:"도쿄/나리타",HND:"도쿄/하네다",KIX:"오사카/간사이",FUK:"후쿠오카",NGO:"나고야",CTS:"삿포로",OKA:"오키나와"};
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let cfg = {}, cfgSha = null;
+
+function guessRepo(){
+  const saved = store.get("sa_repo"); if (saved) return saved;
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  const seg = location.pathname.split("/").filter(Boolean)[0];
+  return m && seg ? `${m[1]}/${seg}` : "";
+}
+const repo = () => ($("repo").value || guessRepo()).trim();
+const token = () => ($("token").value || store.get("sa_token") || "").trim();
+
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2600); }
+
+async function gh(path, opts={}){
+  const h = {"Accept":"application/vnd.github+json"}; const t = token();
+  if (t) h["Authorization"] = "Bearer " + t;
+  const r = await fetch("https://api.github.com/repos/" + repo() + path, {...opts, headers:{...h, ...(opts.headers||{})}});
+  if (!r.ok && r.status !== 204) throw new Error(`GitHub ${r.status}`);
+  return r.status === 204 ? null : r.json();
+}
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+const b64e = s => btoa(unescape(encodeURIComponent(s)));
+
+async function readFile(path, ref){
+  if (token()){ const j = await gh(`/contents/${path}?ref=${ref}&t=${Date.now()}`); return {text:b64d(j.content), sha:j.sha}; }
+  const r = await fetch(`https://raw.githubusercontent.com/${repo()}/${ref}/${path}?t=${Date.now()}`);
+  if (!r.ok) throw new Error("파일 없음"); return {text: await r.text(), sha:null};
+}
+
+/* ---------- 설정 화면 ---------- */
+function fillAirports(){
+  for (const id of ["origin","destination"]) {
+    $(id).innerHTML = Object.keys(AIRPORTS).map(c=>`<option value="${c}">${c}</option>`).join("");
+    $(id).onchange = () => $(id+"-nm").textContent = AIRPORTS[$(id).value] || "";
+  }
+}
+function setTrip(t){
+  cfg.trip_type = t;
+  document.querySelectorAll("[data-trip]").forEach(b=>b.classList.toggle("on", b.dataset.trip===t));
+  $("ret-date-wrap").style.visibility = $("ret-flight-wrap").style.visibility = t==="RT" ? "visible" : "hidden";
+}
+function showCfg(){
+  setTrip(cfg.trip_type || "RT");
+  for (const k of ["origin","destination"]) { $(k).value = cfg[k]; $(k+"-nm").textContent = AIRPORTS[cfg[k]]||""; }
+  for (const k of ["depart_date","return_date","out_flight","ret_flight","alert_when"]) $(k).value = cfg[k] ?? "";
+  $("interval_min").value = String(cfg.interval_min ?? 10);
+  $("repeat_alert_min").value = String(cfg.repeat_alert_min ?? 30);
+  $("daily_report_hour").value = cfg.daily_report_hour == null ? "" : String(cfg.daily_report_hour);
+  $("adults").textContent = cfg.adults ?? 2;
+  $("enabled").checked = cfg.enabled !== false;
+}
+function collectCfg(){
+  const c = {...cfg};
+  c.origin=$("origin").value; c.destination=$("destination").value;
+  c.depart_date=$("depart_date").value; c.return_date=$("return_date").value;
+  c.out_flight=$("out_flight").value.trim().toUpperCase(); c.ret_flight=$("ret_flight").value.trim().toUpperCase();
+  c.adults=+$("adults").textContent; c.alert_when=$("alert_when").value;
+  c.interval_min=+$("interval_min").value; c.repeat_alert_min=+$("repeat_alert_min").value;
+  c.daily_report_hour = $("daily_report_hour").value==="" ? null : +$("daily_report_hour").value;
+  c.enabled=$("enabled").checked; c.airline="KE";
+  return c;
+}
+function validate(c){
+  if (c.origin===c.destination) return "출발지와 도착지가 같습니다.";
+  if (!c.depart_date) return "가는 날을 입력해 주세요.";
+  if (c.trip_type==="RT" && (!c.return_date || c.return_date < c.depart_date)) return "오는 날을 확인해 주세요.";
+  for (const f of [c.out_flight, c.ret_flight]) if (f && !/^[A-Z0-9]{2}\d{1,4}$/.test(f)) return `편명 형식을 확인해 주세요: ${f}`;
+  return null;
+}
+
+/* ---------- 현황 화면 ---------- */
+const fmtWon = n => n==null ? "-" : Number(n).toLocaleString("ko-KR")+"원";
+function ago(iso){ if(!iso) return ""; const m=Math.round((Date.now()-new Date(iso))/60000); return m<1?"방금 전":m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`; }
+function hm(iso){ if(!iso) return "-"; const d=new Date(iso); return d.toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Seoul"}); }
+function segRow(title, b){
+  if (!b) return "";
+  const s = b.available ? `<span class="badge b-ok">예약 가능</span>` : `<span class="badge b-no">매진</span>`;
+  const p = b.available ? `<div class="muted">${b.fare||""} ${fmtWon(b.bound_total)}${b.quota && b.quota<9 ? ` · 잔여 ${b.quota}석`:""}</div>` : "";
+  return `<div class="seg"><div><div class="muted">${title}</div><b>${b.flight||"전체"}</b> <span class="muted">${b.time||""}</span>${p}</div>${s}</div>`;
+}
+function showStatus(st){
+  const c = st.config_snapshot || cfg, r = st.last_result || {};
+  const paused = st.paused || c.enabled === false;
+  const badge = $("st-badge");
+  if (paused){ badge.className="badge b-idle"; badge.textContent="일시중지"; }
+  else if (!r.checked_at){ badge.className="badge b-idle"; badge.textContent="첫 조회 대기"; }
+  else if (!r.ok){ badge.className="badge b-warn"; badge.textContent="조회 실패"; }
+  else if (r.target_met){ badge.className="badge b-ok"; badge.textContent="좌석 있음"; }
+  else { badge.className="badge b-no"; badge.textContent="감시 중 · 매진"; }
+  $("st-time").textContent = r.checked_at ? `${ago(r.checked_at)} 조회` : "";
+  $("st-title").textContent = !r.checked_at ? "아직 조회 기록이 없습니다" : !r.ok ? "조회에 실패했습니다" : r.target_met ? "지금 예약할 수 있습니다 🎉" : "아직 좌석이 없습니다";
+  const watch = c.origin ? `${c.origin} → ${c.destination} · ${c.depart_date}${c.trip_type==="RT"?` ~ ${c.return_date}`:""} · 성인 ${c.adults}명` : "";
+  $("st-watch").textContent = watch;
+  $("st-segs").innerHTML = r.ok ? segRow("가는 편", r.out) + segRow("오는 편", r.ret) : (r.error ? `<div class="note">${r.error}</div>` : "");
+  $("st-total").textContent = r.combo_total ? `왕복 합계 ${fmtWon(r.combo_total)} (성인 ${c.adults}명)` : "";
+  const h = (st.history||[]).slice(-40);
+  $("st-hist").innerHTML = h.map(x=>`<i class="${!x.ok?"err":x.met?"ok":""}" title="${hm(x.t)}"></i>`).join("");
+  $("st-table").innerHTML = h.slice(-10).reverse().map(x=>`<tr><td>${hm(x.t)}</td><td>${x.ok?(x.out===false?"매진":x.out?"가능":"-"):"실패"}</td><td>${x.ok?(x.ret===false?"매진":x.ret?"가능":"-"):"실패"}</td><td class="r">${x.total?fmtWon(x.total):"-"}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">기록 없음</td></tr>`;
+  $("st-interval").textContent = c.interval_min ? `${c.interval_min>=60?"1시간":c.interval_min+"분"} 간격` : "";
+}
+
+async function loadAll(){
+  if (!repo()){ toast("연결 설정에서 저장소를 입력해 주세요."); $("conn").open=true; switchTab("settings"); return; }
+  try { const f = await readFile("config.json","main"); cfg = JSON.parse(f.text); cfgSha = f.sha; showCfg(); }
+  catch(e){ toast("설정을 불러오지 못했습니다."); }
+  try { const s = await readFile("status.json","state"); showStatus(JSON.parse(s.text)); }
+  catch(e){ showStatus({}); }
+}
+
+/* ---------- 동작 ---------- */
+function switchTab(t){
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  $("tab-status").classList.toggle("hidden", t!=="status");
+  $("tab-settings").classList.toggle("hidden", t!=="settings");
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+document.querySelectorAll("[data-trip]").forEach(b=>b.onclick=()=>setTrip(b.dataset.trip));
+$("swap").onclick=()=>{ const o=$("origin").value; $("origin").value=$("destination").value; $("destination").value=o; $("origin").onchange(); $("destination").onchange(); };
+$("ad-minus").onclick=()=>{ $("adults").textContent=Math.max(1,+$("adults").textContent-1); };
+$("ad-plus").onclick=()=>{ $("adults").textContent=Math.min(9,+$("adults").textContent+1); };
+$("btn-refresh").onclick=()=>{ loadAll(); toast("새로고침했습니다."); };
+$("btn-conn").onclick=()=>{ store.set("sa_repo",$("repo").value.trim()); store.set("sa_token",$("token").value.trim()); toast("연결 정보를 저장했습니다."); loadAll(); };
+
+$("btn-save").onclick=async()=>{
+  if (!token()){ toast("설정 저장에는 GitHub 토큰이 필요합니다."); $("conn").open=true; return; }
+  const c = collectCfg(); const err = validate(c); if (err){ toast(err); return; }
+  $("btn-save").disabled=true;
+  try{
+    if (!cfgSha){ const f = await readFile("config.json","main"); cfgSha=f.sha; }
+    const body = {message:"설정 변경 (좌석 알리미)", content:b64e(JSON.stringify(c,null,2)+"\n"), sha:cfgSha, branch:"main"};
+    const j = await gh("/contents/config.json",{method:"PUT", body:JSON.stringify(body)});
+    cfgSha = j.content.sha; cfg = c; toast("저장했습니다. 다음 조회부터 적용됩니다.");
+  }catch(e){ toast("저장 실패: 토큰 권한을 확인해 주세요. ("+e.message+")"); }
+  $("btn-save").disabled=false;
+};
+$("btn-now").onclick=async()=>{
+  if (!token()){ toast("바로 조회에는 GitHub 토큰이 필요합니다."); switchTab("settings"); $("conn").open=true; return; }
+  $("btn-now").disabled=true;
+  try{ await gh("/actions/workflows/seat-alert.yml/dispatches",{method:"POST", body:JSON.stringify({ref:"main", inputs:{force:true}})}); toast("조회를 요청했습니다. 2~3분 뒤 결과가 텔레그램으로 옵니다."); }
+  catch(e){ toast("요청 실패: 토큰 권한(Actions)을 확인해 주세요."); }
+  setTimeout(()=>$("btn-now").disabled=false, 5000);
+};
+
+fillAirports();
+$("repo").value = guessRepo();
+$("token").value = store.get("sa_token") || "";
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "airline": "KE",
+  "trip_type": "RT",
+  "origin": "ICN",
+  "destination": "NRT",
+  "depart_date": "2026-12-25",
+  "return_date": "2026-12-27",
+  "adults": 2,
+  "out_flight": "KE701",
+  "ret_flight": "KE712",
+  "alert_when": "all",
+  "interval_min": 10,
+  "repeat_alert_min": 30,
+  "daily_report_hour": 9
+}
