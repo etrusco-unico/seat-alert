@@ -324,13 +324,48 @@ def _fetch_offers_once(cfg: dict, mode: dict) -> dict:
             page.evaluate("""c => { const s = JSON.stringify(c);
                 sessionStorage.setItem('keAirSearchCriteria', s);
                 sessionStorage.setItem('PrAirSearchCriteriaPrefill', s); }""", criteria)
-            with page.expect_response(lambda r: OFFERS_API in r.url and r.request.method == "POST",
-                                      timeout=90_000) as info:
-                page.goto(KE_RESULT, wait_until="domcontentloaded", timeout=60_000)
-            resp = info.value
-            if resp.status != 200:
-                raise RuntimeError(f"항공편 조회 응답 오류 (HTTP {resp.status})")
-            return resp.json()
+            got: list[dict] = []
+
+            def on_resp(r):
+                if OFFERS_API in r.url and r.request.method == "POST":
+                    try:
+                        body = r.request.post_data or ""
+                        got.append({"status": r.status, "json": r.json(), "req": body[:3000]})
+                    except Exception as e:
+                        got.append({"status": r.status, "json": None, "err": str(e)[:200]})
+
+            page.on("response", on_resp)
+            page.goto(KE_RESULT, wait_until="domcontentloaded", timeout=60_000)
+            for _ in range(90):              # 최대 90초 동안 결과 응답 대기
+                if got:
+                    break
+                page.wait_for_timeout(1000)
+            if not got:
+                raise RuntimeError("항공편 목록 응답을 받지 못했습니다.")
+            page.wait_for_timeout(8000)      # 추가 응답(페이지 나눔 등)까지 대기
+            try:
+                page_text = page.inner_text("body")[:6000]
+            except Exception:
+                page_text = ""
+            merged: list = []
+            debug = []
+            for g in got:
+                j = g.get("json") or {}
+                offs = ((j.get("data") or {}).get("airOffers")) or []
+                merged.extend(offs if isinstance(offs, list) else [])
+                raw = json.dumps(j, ensure_ascii=False)
+                debug.append({
+                    "http": g["status"], "offers": len(offs) if isinstance(offs, list) else -1,
+                    "top": list(j.keys())[:10], "data_keys": list((j.get("data") or {}).keys())[:15],
+                    "segs": sorted(set(re.findall(r"SEG-[A-Z0-9]+-[A-Z]{6}-\d{4}-\d{2}-\d{2}-\d{4}", raw)))[:40],
+                    "statuses": sorted(set(re.findall(r'"status":\s*\{\s*"value":\s*"(\w+)"', raw))),
+                    "errors": (str(j.get("errors") or j.get("warnings") or "")[:400]),
+                    "head": raw[:600], "req": g.get("req", "")[:1500], "err": g.get("err"),
+                })
+            if all(g["status"] != 200 for g in got):
+                raise RuntimeError(f"항공편 조회 응답 오류 (HTTP {got[0]['status']})")
+            return {"data": {"airOffers": merged}, "_debug": debug,
+                    "_page": re.sub(r"\s+", " ", page_text)[:3000]}
         except Exception:
             try:
                 page.screenshot(path=str(DEBUG_SHOT), full_page=False)
@@ -493,6 +528,7 @@ def run_check(state: dict, cfg: dict, tg: Telegram) -> None:
         res = parse_offers(data, cfg)
         res["checked_at"] = iso(t)
         res["launch_mode"] = data.get("_launch_mode")
+        state["debug"] = {"responses": data.get("_debug"), "page": data.get("_page"), "at": iso(t)}
         met = is_target_met(res, cfg)
         res["target_met"] = met
         state["last_result"] = res
