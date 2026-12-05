@@ -254,17 +254,68 @@ def build_criteria(cfg: dict) -> dict:
     }
 
 
+def start_virtual_display() -> bool:
+    """GitHub 서버(화면 없음)에서 '화면 있는' 크롬을 띄우기 위한 가상 화면(Xvfb)."""
+    import shutil
+    import subprocess
+    import time
+    if os.environ.get("DISPLAY"):
+        return True
+    if not shutil.which("Xvfb"):
+        return False
+    subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1600x1000x24", "-nolisten", "tcp"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.environ["DISPLAY"] = ":99"
+    time.sleep(1.5)
+    return True
+
+
+# 접속 차단을 피하기 위해 순서대로 시도하는 브라우저 실행 방식
+LAUNCH_MODES = [
+    {"name": "chrome-headed", "channel": "chrome", "headless": False, "args": []},
+    {"name": "chrome-headed-h1", "channel": "chrome", "headless": False, "args": ["--disable-http2"]},
+    {"name": "chrome-headless-h1", "channel": "chrome", "headless": True, "args": ["--disable-http2"]},
+    {"name": "chromium-headless-h1", "channel": None, "headless": True, "args": ["--disable-http2"]},
+]
+
+
 def fetch_offers(cfg: dict) -> dict:
+    """여러 실행 방식을 차례로 시도해 항공편 목록 API 응답(JSON)을 받아온다."""
+    has_display = start_virtual_display()
+    errors = []
+    preferred = os.environ.get("LAUNCH_MODE")
+    modes = [m for m in LAUNCH_MODES if not preferred or m["name"] == preferred] or LAUNCH_MODES
+    for mode in modes:
+        if not mode["headless"] and not has_display:
+            continue
+        try:
+            data = _fetch_offers_once(cfg, mode)
+            data["_launch_mode"] = mode["name"]
+            return data
+        except Exception as e:
+            msg = f"{mode['name']}: {type(e).__name__}: {str(e).splitlines()[0][:160]}"
+            print("[시도 실패]", msg)
+            errors.append(msg)
+    raise RuntimeError(" | ".join(errors) or "브라우저를 실행하지 못했습니다.")
+
+
+def _fetch_offers_once(cfg: dict, mode: dict) -> dict:
     """대한항공 홈페이지를 열어 검색 조건을 넣고, 항공편 목록 API 응답(JSON)을 받아온다."""
     from playwright.sync_api import sync_playwright
 
     criteria = build_criteria(cfg)
-    headless = os.environ.get("HEADLESS", "1") != "0"
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless,
-                                    args=["--disable-blink-features=AutomationControlled"])
-        ctx = browser.new_context(locale="ko-KR", timezone_id="Asia/Seoul", user_agent=UA,
-                                  viewport={"width": 1400, "height": 900})
+        launch = {"headless": mode["headless"],
+                  "args": ["--disable-blink-features=AutomationControlled", "--lang=ko-KR"] + mode["args"]}
+        if mode["channel"]:
+            launch["channel"] = mode["channel"]
+        browser = p.chromium.launch(**launch)
+        ctx_opts = {"locale": "ko-KR", "timezone_id": "Asia/Seoul",
+                    "viewport": {"width": 1400, "height": 900},
+                    "extra_http_headers": {"Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7"}}
+        if mode["headless"]:
+            ctx_opts["user_agent"] = UA  # 화면 있는 크롬은 원래 UA를 그대로 사용
+        ctx = browser.new_context(**ctx_opts)
         ctx.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>undefined});")
         page = ctx.new_page()
         try:
@@ -441,6 +492,7 @@ def run_check(state: dict, cfg: dict, tg: Telegram) -> None:
         data = fetch_offers(cfg)
         res = parse_offers(data, cfg)
         res["checked_at"] = iso(t)
+        res["launch_mode"] = data.get("_launch_mode")
         met = is_target_met(res, cfg)
         res["target_met"] = met
         state["last_result"] = res
@@ -492,6 +544,16 @@ def main() -> int:
     tg = Telegram(state)
 
     if args.gate:
+        # 텔레그램 연결 진단 (상태 파일에 기록되어 설정 화면/점검에 사용)
+        diag = {"token_set": bool(tg.token), "chat_id_set": bool(tg.chat_id)}
+        if tg.token:
+            me = tg._call("getMe") or {}
+            diag["token_ok"] = bool(me.get("ok"))
+            diag["bot"] = (me.get("result") or {}).get("username")
+            if not me.get("ok"):
+                diag["error"] = str(me.get("description") or "응답 없음")[:120]
+        state["telegram"] = diag
+        print("[telegram]", diag)
         handle_commands(tg, state, cfg)
         due = gate(state, cfg, args.force or os.environ.get("FORCE") == "true")
         save_state(state)
