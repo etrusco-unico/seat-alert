@@ -1,0 +1,96 @@
+{
+  "config_snapshot": {
+    "enabled": true,
+    "airline": "KE",
+    "trip_type": "RT",
+    "origin": "ICN",
+    "destination": "NRT",
+    "depart_date": "2026-12-25",
+    "return_date": "2026-12-27",
+    "adults": 2,
+    "out_flight": "KE701",
+    "ret_flight": "KE712",
+    "alert_when": "all",
+    "interval_min": 10,
+    "repeat_alert_min": 30,
+    "daily_report_hour": 9
+  },
+  "last_check": "2026-12-05T14:57:20+09:00",
+  "fail_count": 1,
+  "last_result": {
+    "ok": false,
+    "error": "RuntimeError: chrome-headed: RuntimeError: 대한항공이 자동 접속을 감지해 가짜 결과를 보냈습니다 (요청 2026-12-25, 응답 2022-04-22) | chrome-headed-h1: RuntimeError: 대한항공이 자동 접속을 감지해 가짜 결과를 보냈습니다 (요청 2026-12-25, 응답 2022-04-22) | chrome-headless-h1: RuntimeError: 대한항공이 자동 접속을 감지해 가짜 결과를 보냈습니다 (요청 2026-12-25, 응답 2022-04-22) | ch",
+    "checked_at": "2026-12-05T14:57:20+09:00"
+  },
+  "history": [
+    {
+      "t": "2026-12-05T14:05:00+09:00",
+      "ok": false,
+      "met": null,
+      "ret": null,
+      "out": null,
+      "total": null
+    },
+    {
+      "t": "2026-12-05T14:49:04+09:00",
+      "ok": true,
+      "met": false,
+      "ret": false,
+      "out": false,
+      "total": null
+    },
+    {
+      "t": "2026-12-05T14:52:40+09:00",
+      "ok": true,
+      "met": false,
+      "ret": false,
+      "out": false,
+      "total": null
+    },
+    {
+      "t": "2026-12-05T14:57:20+09:00",
+      "ok": false,
+      "met": null,
+      "ret": null,
+      "out": null,
+      "total": null
+    }
+  ],
+  "telegram": {
+    "token_set": true,
+    "chat_id_set": true,
+    "token_ok": true,
+    "bot": "etrusco_seat_bot"
+  },
+  "tg_offset": 755414221,
+  "chat_id": "7969119172",
+  "target_met": false,
+  "debug": {
+    "responses": [
+      {
+        "http": 200,
+        "offers": 1,
+        "top": [
+          "data",
+          "dictionaries"
+        ],
+        "data_keys": [
+          "airOffers"
+        ],
+        "segs": [
+          "SEG-KE703-ICNNRT-2022-04-22-1115"
+        ],
+        "statuses": [
+          "soldOut"
+        ],
+        "errors": "",
+        "head": "{\"data\": {\"airOffers\": [{\"id\": \"SOF-SLMH-2751194762775012814-1\", \"status\": {\"value\": \"soldOut\"}, \"offerItems\": [{\"id\": \"SOF-SLMH-2751194762775012814-1-1\", \"prices\": {\"unitPrices\": [{\"travelerIds\": [\"ADT-1\"], \"prices\": [{\"base\": 216000, \"total\": 284300, \"currencyCode\": \"KRW\", \"totalTaxes\": 68300}]}], \"totalPrices\": [{\"base\": 216000, \"total\": 284300, \"currencyCode\": \"KRW\", \"taxes\": [{\"value\": 40300, \"currencyCode\": \"KRW\", \"code\": \"YQYR\"}], \"totalTaxes\": 68300}]}, \"air\": {\"bounds\": [{\"fareFamilyCode\": \"YKR3ST2\", \"prices\": {\"unitPrices\": [{\"travelerIds\": [\"ADT-1\"], \"prices\": [{\"base\": 216000, \"tot",
+        "req": "{\"currencyCode\":\"KRW\",\"searchPreferences\":{\"showSoldOut\":true},\"itineraries\":[{\"departureDateTime\":\"2026-12-25T00:00:00.000\",\"destinationLocationCode\":\"NRT\",\"originLocationCode\":\"ICN\",\"departureCommercialFareFamilies\":[\"INTEY2\",\"INTEY1\",\"INTPY2\"],\"originLocationType\":null,\"destinationLocationType\":null},{\"departureDateTime\":\"2026-12-27T00:00:00.000\",\"destinationLocationCode\":\"ICN\",\"originLocationCode\":\"NRT\",\"departureCommercialFareFamilies\":[\"INTEY2\",\"INTEY1\",\"INTPY2\"],\"originLocationType\":null,\"destinationLocationType\":null}],\"travelers\":[{\"passengerTypeCode\":\"ADT\"},{\"passengerTypeCode\":\"ADT\"}]}",
+        "err": null
+      }
+    ],
+    "page": "가는 편 여정 요약 및 수정 12월 25일 (금) 오는날 12월 27일 (일) 탑승객 좌석등급일반석 항공편 검색 가는 편 주변 일자 운임 이전 일자 다음 일자 출발일 18(금) 527,000 출발일 19(토) 527,000 출발일 20(일) 527,000 출발일 21(월) 527,000 출발일 22(화) 477,000 출발일 23(수) 477,000 출발일 24(목) 477,000 출발일 25(금) 477,000 선택됨 출발일 26(토) 477,000 출발일 27(일) 항공편 없음 - 출발일 28(월) 항공편 없음 - 출발일 29(화) 항공편 없음 - 출발일 30(수) 항공편 없음 - 출발일 31(목) 항공편 없음 - 출발일 01(금) 항공편 없음 - 출발편 선택 일반석 프레스티지석 일등석 선택하신 조건으로 예약 가능한 항공편이 없습니다. 검색 조건을 변경하여 다시 검색하시거나, 가까운 날짜의 항공편을 확인해보세요. 새로운 여정 검색 잔여 좌석이 많지 않습니다. 진행 중 소진 될 수 있습니다. 좌석 승급을 선택하지 않으셨습니다. 마일리지 공제 및 승급 없이 유상 항공권 구매만 진행됩니다.",
+    "at": "2026-12-05T14:52:40+09:00"
+  },
+  "paused": true
+}
